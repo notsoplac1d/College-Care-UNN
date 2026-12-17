@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+@theme {
+  --color-unn-green: #006633;
+  --color-unn-gold: #d4af37;
+}
