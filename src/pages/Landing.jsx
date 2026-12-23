@@ -17,7 +17,7 @@ export default function Landing() {
         </div>
 
         <h1 className="text-3xl font-bold leading-tight mb-3">
-          College-Care <span className="text-emerald-300">UNN</span>
+          College- <span className="text-emerald-300">Care</span>
         </h1>
         <p className="text-emerald-100 text-sm leading-relaxed">
           Your all-in-one campus companion. Track courses, manage school fees,
@@ -73,7 +73,7 @@ export default function Landing() {
         </Link>
 
         <p className="text-center text-[11px] text-emerald-200/70 mt-3">
-          Built for UNN Students • Fast & Lightweight
+          Built for University/College Students • Fast & Lightweight
         </p>
       </div>
     </div>
