@@ -47,7 +47,7 @@ function AppLayout({ student, setStudent }) {
             path="/dashboard"
             element={
               student ? (
-                <Dashboard student={student} />
+                <Dashboard student={student} setStudent={setStudent} />
               ) : (
                 <Navigate to="/onboard" />
               )

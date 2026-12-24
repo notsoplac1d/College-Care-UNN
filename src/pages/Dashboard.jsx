@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { SAMPLE_COURSES, INITIAL_DUES } from "../data/unnData";
+import { supabase } from "../lib/supabase";
+import { getCoursesForStudent, INITIAL_DUES } from "../data/unnData";
 import {
   BookOpen,
   MessageSquare,
@@ -10,7 +11,7 @@ import {
   Megaphone,
   ChevronLeft,
   ChevronRight,
-  UserCog,
+  LogOut,
 } from "lucide-react";
 
 const UNN_NEWS_SLIDES = [
@@ -48,27 +49,28 @@ const UNN_NEWS_SLIDES = [
   },
 ];
 
-export default function Dashboard({ student }) {
+export default function Dashboard({ student, setStudent }) {
   const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
 
-  // 1. Dynamically calculate Registered Units from Academics localStorage
+  // Unread notification counter (shows 1, 2, 3... only when > 0)
+  const unreadCount = Number(localStorage.getItem("unn_unread_notifs") || 0);
+
+  // Dynamically calculate Registered Units
   const coursesKey = `unn_courses_${student.department}_${student.level}`;
   const savedCourses = localStorage.getItem(coursesKey);
   const activeCourses = savedCourses
     ? JSON.parse(savedCourses)
-    : (SAMPLE_COURSES[student.department] || SAMPLE_COURSES.default).map(
-        (c) => ({
-          ...c,
-          registered: true,
-        }),
-      );
+    : getCoursesForStudent(student.department, student.level).map((c) => ({
+        ...c,
+        registered: true,
+      }));
 
   const registeredUnits = activeCourses
     .filter((c) => c.registered)
     .reduce((sum, c) => sum + c.units, 0);
 
-  // 2. Dynamically calculate Pending Dues from Finance localStorage
+  // Dynamically calculate Pending Dues
   const duesKey = `unn_dues_${student.regNo}`;
   const savedDues = localStorage.getItem(duesKey);
   const activeDues = savedDues ? JSON.parse(savedDues) : INITIAL_DUES;
@@ -77,13 +79,19 @@ export default function Dashboard({ student }) {
     .filter((d) => !d.paid)
     .reduce((sum, d) => sum + d.amount, 0);
 
-  // 3. Auto-advance News Slideshow every 4.5 seconds
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % UNN_NEWS_SLIDES.length);
     }, 4500);
     return () => clearInterval(timer);
   }, []);
+
+  const handleSignOut = async () => {
+    if (supabase) await supabase.auth.signOut();
+    localStorage.removeItem("unn_student");
+    setStudent(null);
+    navigate("/onboard");
+  };
 
   const nextSlide = () => {
     setCurrentSlide((prev) => (prev + 1) % UNN_NEWS_SLIDES.length);
@@ -107,21 +115,27 @@ export default function Dashboard({ student }) {
             Hello, {student.name.split(" ")[0]} 👋
           </h1>
         </div>
+
         <div className="flex items-center gap-2">
           <button
-            onClick={() => navigate("/onboard")}
-            title="Edit Level or Department"
-            className="p-2.5 bg-white rounded-full border border-gray-200 text-gray-600 hover:text-emerald-800"
-          >
-            <UserCog size={18} />
-          </button>
-          <button
             onClick={() => navigate("/notifications")}
-            title="Campus Notices"
+            title="Notifications"
             className="p-2.5 bg-white rounded-full border border-gray-200 text-gray-600 relative"
           >
             <Bell size={18} />
-            <span className="w-2 h-2 bg-emerald-600 rounded-full absolute top-2 right-2"></span>
+            {unreadCount > 0 && (
+              <span className="min-w-[18px] h-[18px] px-1 bg-emerald-700 text-white text-[10px] font-bold rounded-full flex items-center justify-center absolute -top-1 -right-1">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={handleSignOut}
+            title="Sign Out"
+            className="p-2.5 bg-white rounded-full border border-gray-200 text-gray-600 hover:text-red-600"
+          >
+            <LogOut size={18} />
           </button>
         </div>
       </div>
@@ -252,7 +266,6 @@ export default function Dashboard({ student }) {
           </div>
         </div>
 
-        {/* Slide Content */}
         <div className="pt-1">
           <span
             className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-md mb-1.5 ${slide.badgeColor}`}
@@ -267,7 +280,6 @@ export default function Dashboard({ student }) {
           </p>
         </div>
 
-        {/* Slide Indicator Dots */}
         <div className="flex items-center justify-center gap-1.5 pt-1">
           {UNN_NEWS_SLIDES.map((item, idx) => (
             <button

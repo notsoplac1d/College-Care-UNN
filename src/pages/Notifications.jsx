@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -13,9 +13,10 @@ import {
 export default function Notifications({ student }) {
   const navigate = useNavigate();
 
-  // Starts empty so you see the clean "No notifications" box right away
-  // (Enabling phone alerts below will also add a live welcome alert here)
-  const [notifications, setNotifications] = useState([]);
+  const [notifications, setNotifications] = useState(() => {
+    const saved = localStorage.getItem("unn_notifications_list");
+    return saved ? JSON.parse(saved) : [];
+  });
 
   const [permission, setPermission] = useState(() => {
     if (typeof window !== "undefined" && "Notification" in window) {
@@ -24,7 +25,15 @@ export default function Notifications({ student }) {
     return "default";
   });
 
-  // Trigger the native phone / browser "Allow to send notifications?" prompt
+  useEffect(() => {
+    const unread = notifications.filter((n) => n.unread).length;
+    localStorage.setItem("unn_unread_notifs", String(unread));
+    localStorage.setItem(
+      "unn_notifications_list",
+      JSON.stringify(notifications),
+    );
+  }, [notifications]);
+
   const handleEnablePush = async () => {
     if (!("Notification" in window)) {
       alert("Your browser does not support push notifications.");
@@ -39,7 +48,7 @@ export default function Notifications({ student }) {
         body: `Hi ${student.name.split(" ")[0]}, you'll now receive ${student.department} & UNN updates.`,
       });
 
-      setNotifications([
+      setNotifications((prev) => [
         {
           id: Date.now(),
           title: "Push Notifications Enabled",
@@ -48,6 +57,7 @@ export default function Notifications({ student }) {
           unread: true,
           type: "info",
         },
+        ...prev,
       ]);
     }
   };
@@ -64,7 +74,6 @@ export default function Notifications({ student }) {
 
   return (
     <div className="p-5 space-y-5">
-      {/* Persistent Notification Header */}
       <div className="pt-2 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
@@ -93,7 +102,6 @@ export default function Notifications({ student }) {
         )}
       </div>
 
-      {/* Native Phone Push Permission Card */}
       {permission !== "granted" ? (
         <div className="bg-emerald-900 text-white p-4 rounded-2xl shadow-md space-y-3">
           <div className="flex items-start gap-3">
@@ -127,7 +135,6 @@ export default function Notifications({ student }) {
         </div>
       )}
 
-      {/* Empty State Box OR Notification Feed */}
       {notifications.length === 0 ? (
         <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center shadow-sm space-y-2.5">
           <div className="w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto">
